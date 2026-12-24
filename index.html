@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mom’s Daily Planner</title>
+<meta name="claude:search" content="A soft pink daily planner for a mom with a home screen, hourly agenda, to-do lists, habits, trackers, meals, shopping and important dates. Saved in the browser.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fbeaf0;--card:#fffafb;--ink:#47202f;--mute:#85606e;--line:#efd0db;--rose:#b83d68;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#21141a;--card:#2f1e26;--ink:#fbe9ef;--mute:#c9a5b2;--line:#503540;--rose:#e77ba1}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#21141a;--card:#2f1e26;--ink:#fbe9ef;--mute:#c9a5b2;--line:#503540;--rose:#e77ba1}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem 1rem 5.5rem}
+h1,h2{font-family:"Cormorant Garamond",serif;margin:0;line-height:1.15}
+h1{font-size:2.1rem;font-style:italic}h2{font-size:1.45rem;margin-bottom:.4rem}
+header,section{border:1px solid var(--line);border-radius:22px;padding:1rem;margin-bottom:.8rem;background:var(--card)}
+header{background:linear-gradient(135deg,color-mix(in srgb,#f28ab2 40%,var(--card)),color-mix(in srgb,#b79ae8 35%,var(--card)))}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.4rem .6rem;min-width:0;max-width:100%}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--rose)}
+[aria-pressed=true]{background:var(--rose);color:var(--card)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;overflow-x:auto;gap:.2rem;background:var(--card);border-top:1px solid var(--line);padding:.4rem .4rem calc(.4rem + env(safe-area-inset-bottom,0px))}
+nav button{flex:1 0 auto;border:0;font-size:.85rem}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.35rem 0}
+.row span,.grow{flex:1;min-width:6rem;overflow-wrap:anywhere}
+.done span{text-decoration:line-through;color:var(--mute)}
+input[type=checkbox]{width:1.3rem;height:1.3rem;accent-color:var(--rose)}
+small{display:block;color:var(--mute)}
+.habits{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.habits button{text-align:left;min-height:4.5rem}
+textarea,label input{width:100%}
+progress{width:100%;accent-color:var(--rose)}
+:root[data-c=peach]{color-scheme:light;--bg:#fff1df;--sky:#c7dcf5;--card:#fffaf3;--ink:#1f2a4d;--mute:#5c6480;--line:#f0d9bd;--rose:#b4472a}
+:root[data-c=sage]{color-scheme:light;--bg:#eef4e8;--sky:#bfdcc4;--card:#fbfdf8;--ink:#203527;--mute:#55695a;--line:#cfe0cc;--rose:#3f7555}
+:root[data-c=sky]{color-scheme:light;--bg:#eaf3fc;--sky:#a9cff0;--card:#fafdff;--ink:#1c3049;--mute:#536780;--line:#c9dded;--rose:#2f6aa3}
+:root[data-c=lavender]{color-scheme:light;--bg:#f2edfb;--sky:#cdbcf0;--card:#fdfbff;--ink:#32264d;--mute:#665b80;--line:#ddd2f0;--rose:#7452ad}
+:root[data-c=night]{color-scheme:dark;--bg:#121a33;--sky:#2b2558;--card:#1c2545;--ink:#eef0ff;--mute:#aab0d0;--line:#333e6b;--rose:#f0c35a}
+body{background:linear-gradient(var(--sky,color-mix(in srgb,var(--rose) 22%,var(--bg))),var(--bg) 30rem) var(--bg)}
+header{background:linear-gradient(135deg,color-mix(in srgb,var(--rose) 30%,var(--card)),var(--card))}
+section{box-shadow:0 6px 18px #0000000f}
+.glass{width:6rem;height:8rem;margin:.5rem auto;border:3px solid var(--rose);border-top:0;border-radius:0 0 24px 24px;display:flex;align-items:flex-end;overflow:hidden}
+.glass i{width:100%;background:#76bde8;transition:height .4s}
+.orb{width:6rem;height:6rem;margin:1.5rem auto;border-radius:50%;background:color-mix(in srgb,var(--rose) 45%,var(--card))}
+.orb.on{animation:br 10s ease-in-out infinite}@keyframes br{40%{transform:scale(1.4)}}
+.dots{display:grid;grid-template-columns:repeat(7,1fr);gap:.3rem;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Mom’s Daily Planner</h1><div id="hello"></div><div class="row"><input type="date" id="date" aria-label="Date"><span id="pct"></span></div><progress id="bar" max="100" aria-label="Today’s progress"></progress><div id="quote"></div></header>
+<div id="view"></div>
+</main>
+<nav id="nav"></nav>
+<script>
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
+const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch(e){return f}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const at=s=>new Date(s+'T12:00');
+$('date').value=iso(new Date());
+const all=Object.assign({week:{},shop:[],bills:[],events:[],habits:{},habitList:['Exercise','Read','Family time'],tabs:['Vitamin tablet']},read('shared',{}));
+const keep=()=>write('shared',all);
+const slots={p:'Top 3',m:'Morning',a:'Afternoon',e:'Evening',k:'Kids’ school and activities',s:'Me-time and exercise'};
+const starters={m:['Make breakfast','Pack lunch boxes'],a:['Household chores'],e:['Check homework','Get school bags ready'],s:['20-minute walk']};
+const meals=['Breakfast','Lunch','Snacks','Dinner'];
+const quotes=['Small steps still count.','You are doing enough today.','Rest is part of the plan.','Start again as often as you need.','Be as kind to yourself as to your family.'];
+let day,tab='Home',until=0,idea='Not sure what you need? Pull an idea.';
+function left(){if(!until)return '25:00';const s=Math.max(0,Math.ceil((until-Date.now())/1000));return s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'Time for a break 🌸'}
+setInterval(()=>{const c=$('clock');if(c)c.textContent=left()},1000);
+const save=()=>write('plan-'+$('date').value,day);
+function load(){
+  day=read('plan-'+$('date').value,{t:{},w:0});
+  for(const k in slots)day.t[k]=day.t[k]||(starters[k]||[]).map(x=>({x,d:false}));
+  day.tabs=day.tabs||{};day.hours=day.hours||{};
+  render();
+}
+const card=(title,...kids)=>el('section',{},el('h2',{textContent:title}),...kids);
+const btn=(text,onclick,on)=>el('button',{textContent:text,onclick,...(on===undefined?{}:{ariaPressed:String(on)})});
+const check=(text,done,set,del,sub)=>{
+  const c=el('input',{type:'checkbox',checked:!!done,ariaLabel:text,onchange:()=>{set(c.checked);render()}});
+  const s=el('span',{textContent:text});if(sub)s.append(el('small',{textContent:sub}));
+  const r=el('div',{className:'row'+(done?' done':'')},c,s);
+  if(del){const x=btn('✕',()=>{del();render()});x.ariaLabel='Delete '+text;r.append(x)}
+  return r;
+};
+const list=(items,store,sub)=>items.map((t,i)=>check(t.x,t.d,v=>{t.d=v;store()},()=>{items.splice(i,1);store()},sub&&sub(t)));
+function adder(placeholder,add,...extra){
+  const i=el('input',{placeholder,ariaLabel:placeholder,className:'grow'});
+  const go=()=>{const v=i.value.trim();if(v&&add(v)!==false)render()};
+  i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go()};
+  return el('div',{className:'row'},i,...extra,btn('Add',go));
+}
+const weekday=()=>at($('date').value).toLocaleDateString('en',{weekday:'long'});
+function habitSlot(h,date){
+  const d=at(date),i=(d.getDay()+6)%7;d.setDate(d.getDate()-i);
+  const w=all.habits[iso(d)]=all.habits[iso(d)]||{};
+  return [w,h+i];
+}
+function streak(h){
+  const d=at($('date').value);let n=0;
+  const on=()=>{const[w,k]=habitSlot(h,iso(d));return w[k]};
+  if(!on())d.setDate(d.getDate()-1);
+  while(on()){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+const habits=()=>card('Today’s habits',el('div',{className:'habits'},...all.habitList.map(h=>{
+  const[w,k]=habitSlot(h,$('date').value);
+  return btn((w[k]?'✅ ':'')+(streak(h)>=7?'🌷 ':streak(h)>=3?'🌿 ':'🌱 ')+h+' · 🔥'+streak(h),()=>{w[k]=!w[k];keep();render()},!!w[k]);
+})),adder('New habit',v=>{if(all.habitList.includes(v))return false;all.habitList.push(v);keep()}));
+const tablets=()=>card('💊 Tablets',...all.tabs.map((t,i)=>check(t,day.tabs[t],v=>{day.tabs[t]=v;save()},()=>{all.tabs.splice(i,1);keep()})),adder('New tablet',v=>{all.tabs.push(v);keep()}));
+function nextOn(e){
+  if(e.type!=='Birthday')return e.date;
+  const from=$('date').value,y=+from.slice(0,4),n=y+e.date.slice(4);
+  return n<from?(y+1)+e.date.slice(4):n;
+}
+const faces=['😫','😕','😐','🙂','😄'];
+const hue=()=>document.documentElement.dataset.c=all.colour||'rose';
+const themes=()=>card('My theme',el('div',{className:'row'},...Object.entries({rose:'🌸 Rose',peach:'🌅 Peach sunrise',sage:'🌿 Sage garden',sky:'☁️ Blue sky',lavender:'💜 Lavender',night:'🌙 Starry night'}).map(([c,label])=>btn(label,()=>{all.colour=c;keep();render()},(all.colour||'rose')===c))));
+function sort(text){
+  for(let x of text.split(',').map(p=>p.trim()).filter(Boolean)){
+    const money=x.match(/\$\s*(\d+(\.\d+)?)/),when=x.match(/\b(tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i);
+    if(money){(all.money=all.money||[]).push({x,n:+money[1],type:'Expense',m:$('date').value.slice(0,7)})}
+    else if(/^buy /i.test(x))all.shop.push({x:x.slice(4)});
+    else if(when){const d=at($('date').value),w=when[1].toLowerCase();
+      const n=w==='tomorrow'?1:(['sunday','monday','tuesday','wednesday','thursday','friday','saturday'].indexOf(w)-d.getDay()+7)%7||7;
+      d.setDate(d.getDate()+n);all.events.push({x,date:iso(d),type:'Reminder'})}
+    else day.t.a.push({x,d:false});
+  }
+  keep();save();
+}
+const capture=()=>card('What’s on your mind?',el('small',{textContent:'Separate with commas: call mom Sunday, coffee $6, buy milk'}),adder('Type it here',v=>sort(v)));
+const water=()=>{const fill=el('i');fill.style.height=day.w*12.5+'%';
+  return card('💧 Water',el('div',{className:'glass'},fill),el('div',{className:'row'},el('span',{textContent:day.w+' of 8 glasses'}),btn('−',()=>{day.w=Math.max(0,day.w-1);save();render()}),btn('+ Pour a glass',()=>{day.w=Math.min(8,day.w+1);save();render()})))};
+function breathe(){const o=el('div',{className:'orb'});const b=btn('Start / stop',()=>o.classList.toggle('on'));return card('Breathe',el('small',{textContent:'In for 4 seconds as it grows, out for 6 as it shrinks.'}),o,b)}
+const asks=('What made you feel most like yourself today?|What is taking up the most space in your mind?|When did you last feel truly rested?|What would you say to a friend who had a day like yours?|What do you wish you could say no to?|Which small moment do you want to remember?|What do you need more of this week?|What made you smile today?|What are you proud of that nobody noticed?|What felt heavy today, and what felt light?|Who helped you recently, and how did it feel?|What is one worry you can set down for tonight?|What did you enjoy as a child that you miss?|When did you feel calm today?|What is something kind you did for yourself?|What would make tomorrow a little easier?|Which task can wait, or be shared?|What are you looking forward to?|What did you learn about yourself lately?|Who would you like to talk to this week?|What does a good day look like for you?|Where did your energy go today?|What gave you energy today?|What have you handled better than before?|What do you want to hear from someone right now?|Which expectation feels too big?|What is one thing you can forgive yourself for?|What made home feel good today?|What are you curious about these days?|When did you feel appreciated?|What would you do with a free hour?|What is a boundary you would like to set?|Which feeling visited you most today?|What helped the last time you felt stressed?|What do you value most as a mom?|Who are you apart from your roles?|What is a dream you have not said out loud?|What went better than you expected?|What would you like to stop rushing?|What sound, smell or taste did you enjoy today?|What is one thing you are grateful for in your body?|Which memory makes you feel warm?|What do you find hard to ask for?|How did you show love today?|How did someone show love to you?|What do you want your children to remember about you?|What are you carrying that is not yours to carry?|What would feel like a small win tomorrow?|What has changed in you this year?|What makes you lose track of time?|What compliment do you still remember?|What would you like to try, even badly?|When did you feel patient today?|What do you need to hear from yourself?|What can you simplify at home?|Which friendship would you like to nurture?|What does rest mean to you right now?|What is something you no longer need to prove?|What gives you hope these days?|How do you want to feel next week?').split('|');
+function journal(){
+  const m=$('date').value.slice(0,7),n=new Date(+m.slice(0,4),+m.slice(5),0).getDate();
+  const field=(k,label,rows)=>{const t=el('textarea',{rows,value:day[k]||'',ariaLabel:label,placeholder:label,oninput:()=>{day[k]=t.value;save()}});return t};
+  const q=asks[Math.round(at($('date').value)/864e5)%asks.length];
+  return [card('Today’s question',line(q),field('answer','Write your answer',4)),card('How was your day?',el('div',{className:'row'},...faces.map((f,i)=>btn(f,()=>{day.feel=i;save();render()},day.feel===i)))),
+    card('Dear diary',field('diary','One line is plenty',4)),
+    card('Three good things',...[1,2,3].map(i=>field('good'+i,'Good thing '+i,1))),
+    card('My month',el('div',{className:'dots'},...Array.from({length:n},(_,i)=>{const d=m+'-'+String(i+1).padStart(2,'0'),f=read('plan-'+d,{}).feel;return el('span',{textContent:f===undefined?'·':faces[f],title:d})})))];
+}
+function books(){
+  all.books=all.books||[];
+  return card('📚 My bookshelf',...all.books.map((b,i)=>el('div',{className:'row'},el('span',{textContent:'📖 '+b.x+' · '+(b.p||0)+' pages read'}),btn('+10',()=>{b.p=(b.p||0)+10;keep();render()}),btn('✕',()=>{all.books.splice(i,1);keep();render()}))),adder('Book title',v=>{all.books.push({x:v});keep()}));
+}
+const names=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const line=t=>el('div',{textContent:t});
+function glance(){
+  const date=$('date').value,top=day.t.p.filter(t=>!t.d).map(t=>t.x),ev=all.events.filter(e=>!e.d&&nextOn(e)===date).map(e=>e.x);
+  return card('🌤️ Morning glance',line('Top 3: '+(top.join(', ')||'add them in Agenda')),line('Today: '+(ev.join(', ')||'no events')),line('Dinner: '+((all.week[weekday()]||{}).Dinner||'not planned')));
+}
+const due=()=>(all.repeat||[]).filter(r=>r.on==='Every day'||r.on===weekday());
+function repeats(){
+  all.repeat=all.repeat||[];day.rep=day.rep||{};
+  const on=el('select',{ariaLabel:'Repeat on'},...['Every day',...names].map(d=>el('option',{textContent:d})));
+  return card('🔁 Repeating to-dos',...due().map(r=>check(r.x,day.rep[r.x],v=>{day.rep[r.x]=v;save()},()=>{all.repeat.splice(all.repeat.indexOf(r),1);keep()},r.on)),adder('Add once, it repeats',v=>{all.repeat.push({x:v,on:on.value});keep()},on));
+}
+function festivals(){
+  const date=$('date').value;
+  return all.events.filter(e=>!e.d&&e.type==='Pooja or festival'&&e.date>=date).sort((a,b)=>a.date<b.date?-1:1).slice(0,3).map(e=>{
+    e.items=e.items||[];const n=Math.round((at(e.date)-at(date))/864e5);
+    return card('🪔 '+e.x,line(n?n+(n>1?' days':' day')+' to go':'Today'),...list(e.items,keep),adder('Thing to buy or do',v=>{e.items.push({x:v});keep()}));
+  });
+}
+function kids(){
+  all.kids=all.kids||{time:[],exam:[],fee:[]};
+  const dated=(key,title,hint)=>{const d=el('input',{type:'date',ariaLabel:title+' date'});
+    return card(title,...list(all.kids[key],keep,i=>i.date),adder(hint,v=>{if(!d.value){d.focus();return false}all.kids[key].push({x:v,date:d.value});keep()},d))};
+  return [card('🏫 School timings',...list(all.kids.time,keep),adder('e.g. Bus 7:30 am',v=>{all.kids.time.push({x:v});keep()})),dated('exam','📝 Exam dates','Subject'),dated('fee','💳 Activity fees','Activity and amount')];
+}
+function week(){
+  const rows=Array.from({length:7},(_,i)=>{const d=at($('date').value);d.setDate(d.getDate()-6+i);const k=iso(d),p=read('plan-'+k,{});
+    const h=all.habitList.filter(x=>{const[w,key]=habitSlot(x,k);return w[key]}).length;
+    return card(names[d.getDay()]+' '+k.slice(5),line('💧 '+(p.w||0)+'/8 · 🌙 '+(p.sleep?p.sleep+'h':'–')+' · '+(faces[p.feel]||'–')+' · 🌱 '+h+'/'+all.habitList.length))});
+  return rows.reverse();
+}
+const views={
+Home(){
+  const soon=[...all.events.filter(e=>!e.d).map(e=>[nextOn(e),e.x]).filter(e=>e[0]>=$('date').value),...all.bills.filter(b=>!b.d).map(b=>[b.date,'Bill: '+b.x]),...['exam','fee'].flatMap(k=>((all.kids||{})[k]||[]).filter(i=>!i.d).map(i=>[i.date,(k==='exam'?'Exam: ':'Fee: ')+i.x]))].sort().slice(0,5);
+  return [glance(),capture(),themes(),repeats(),...festivals(),water(),card('Coming up',...(soon.length?soon.map(([d,x])=>el('div',{textContent:d+' · '+x})):[el('small',{textContent:'Nothing yet. Add bills and birthdays in Dates.'})])),habits(),tablets()];
+},
+Kids:kids,
+Week:week,
+Journal:journal,
+Agenda(){
+  const menu=all.week[weekday()]||{};
+  const hours=Array.from({length:17},(_,n)=>{const h=n+6,label=(h%12||12)+(h<12?' am':' pm');
+    const i=el('input',{className:'grow',value:day.hours[h]||'',ariaLabel:label,oninput:()=>{day.hours[h]=i.value;save()}});
+    return el('div',{className:'row'},el('small',{textContent:label,style:'width:3.5rem'}),i)});
+  return [...Object.entries(slots).map(([k,name])=>card(name,...list(day.t[k],save),k==='p'&&day.t.p.length>=3?'':adder('New item',v=>{day.t[k].push({x:v,d:false});save()}))),
+    card('Schedule',...hours),card('Today’s menu',...meals.map(m=>el('div',{textContent:m+': '+(menu[m]||'not planned')})))];
+},
+Trackers(){
+  const sleep=card('🌙 Sleep',el('div',{className:'row'},...[4,5,6,7,8,9,10].map(h=>btn(h+'h',()=>{day.sleep=h;save();render()},day.sleep===h))));
+  const note=el('textarea',{rows:4,value:day.note||'',ariaLabel:'Notes',oninput:()=>{day.note=note.value;save()}});
+  return [water(),sleep,card('Notes',note)];
+},
+'Self-care'(){
+  day.care=day.care||{};
+  const groups={Face:['Cleanse','Moisturizer','Sunscreen','Face mask'],Hair:['Wash hair','Hair oil','Hair mask'],Body:['Shower','Body lotion','Foot care'],'Teeth and nails':['Floss','Manicure','Pedicure']};
+  const care=card('My care today',...Object.entries(groups).flatMap(([g,items])=>[el('small',{textContent:g}),el('div',{className:'row'},...items.map(c=>btn(c,()=>{day.care[c]=!day.care[c];save();render()},!!day.care[c])))]));
+  const ideas=['Have a cup of tea in peace','Call a friend','Stretch for 5 minutes','Listen to a favourite song','Step outside for fresh air','Read a few pages'];
+  const out=el('p',{textContent:idea});
+  const jar=card('🫙 Self-care jar',out,btn('Pull from the jar',()=>{idea=ideas[Math.floor(Math.random()*ideas.length)];out.textContent=idea}));
+  const move=el('input',{type:'number',min:0,className:'grow',value:day.move||'',ariaLabel:'Workout minutes',placeholder:'Minutes',oninput:()=>{day.move=move.value;save()}});
+  const cy=all.cycle=all.cycle||{len:28};
+  const start=el('input',{type:'date',value:cy.start||'',onchange:()=>{cy.start=start.value;keep();render()}});
+  const len=el('input',{type:'number',min:15,max:60,value:cy.len,onchange:()=>{cy.len=+len.value||28;keep();render()}});
+  let next='Add your last start date to see an estimate.';
+  if(cy.start){const d=at(cy.start);d.setDate(d.getDate()+cy.len);next='Next period expected around '+iso(d)+' (estimate only)'}
+  return [breathe(),care,jar,card('🏃‍♀️ Workout today',el('div',{className:'row'},move)),card('Cycle',el('label',{textContent:'Last period started'},start),el('label',{textContent:'Cycle length in days'},len),el('p',{textContent:next}))];
+},
+Cleaning(){
+  all.rooms=all.rooms||[['Kitchen',2],['Bathroom',7],['Bedroom',7],['Living room',7],['Laundry',7],['Plants',4]].map(([x,every])=>({x,every}));
+  const mon=at($('date').value);mon.setDate(mon.getDate()-(mon.getDay()+6)%7);
+  const wk=Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);return iso(d)});
+  const month=$('date').value.slice(0,7);
+  return [...all.rooms.map((r,i)=>{
+    r.days=r.days||(r.last?{[r.last]:true}:{});
+    const inWeek=wk.filter(k=>r.days[k]).length,inMonth=Object.keys(r.days).filter(k=>r.days[k]&&k.startsWith(month)).length;
+    const boxes=wk.map((k,n)=>{const b=btn('',()=>{r.days[k]=!r.days[k];keep();render()},!!r.days[k]);b.append(['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][n],el('br'),r.days[k]?'✓':String(+k.slice(8)));b.style.padding='.3rem 0';b.style.fontSize='.8rem';return b});
+    return card(r.x,el('div',{className:'dots'},...boxes),el('div',{className:'row'},el('span',{textContent:'This week: '+inWeek+' · This month: '+inMonth}),btn('Remove',()=>{all.rooms.splice(i,1);keep();render()})));
+  }),card('Add a room or chore',adder('Name',v=>{all.rooms.push({x:v,every:7});keep()}))];
+},
+Budget(){
+  all.money=all.money||[];all.jar=all.jar||{name:'My savings goal',goal:0,saved:0};
+  const m=$('date').value.slice(0,7),rows=all.money.filter(r=>r.m===m);
+  const sum=t=>rows.filter(r=>r.type===t).reduce((a,r)=>a+r.n,0);
+  const amt=el('input',{type:'number',min:0,step:'0.01',placeholder:'Amount',ariaLabel:'Amount',style:'width:7rem'});
+  const type=el('select',{ariaLabel:'Type'},...['Expense','Income'].map(t=>el('option',{textContent:t})));
+  const entries=rows.map(r=>el('div',{className:'row'},el('span',{textContent:r.x+' · '+r.type+' $'+r.n.toFixed(2)}),btn('✕',()=>{all.money.splice(all.money.indexOf(r),1);keep();render()})));
+  const j=all.jar;
+  const field=(label,k,t)=>{const i=el('input',{type:t,value:j[k]||'',onchange:()=>{j[k]=t==='number'?+i.value:i.value;keep();render()}});return el('label',{textContent:label},i)};
+  return [card('This month',el('div',{textContent:'Income $'+sum('Income').toFixed(2)+' · Spent $'+sum('Expense').toFixed(2)}),el('h2',{textContent:'Left $'+(sum('Income')-sum('Expense')).toFixed(2)})),
+    card('Income and expenses',...entries,adder('What for',v=>{if(!(+amt.value>0)){amt.focus();return false}all.money.push({x:v,n:+amt.value,type:type.value,m});keep()},amt,type)),
+    card('🫙 Savings jar',field('Saving for','name','text'),field('Goal amount','goal','number'),field('Saved so far','saved','number'),el('progress',{max:j.goal||1,value:Math.min(j.saved,j.goal||0),ariaLabel:'Savings progress'}))];
+},
+Goals(){
+  all.goals=all.goals||[];all.vision=all.vision||[];
+  const goals=all.goals.map((g,i)=>{
+    const n=g.steps.filter(s=>s.d).length;
+    return card((g.steps.length&&n===g.steps.length?'🏆 ':'🎯 ')+g.x,el('progress',{max:g.steps.length||1,value:n,ariaLabel:g.x+' progress'}),...list(g.steps,keep),adder('New step',v=>{g.steps.push({x:v});keep()}),btn('Delete goal',()=>{all.goals.splice(i,1);keep();render()}));
+  });
+  const tiles=el('div',{className:'habits'},...all.vision.map((v,i)=>btn('✨ '+v+'  ✕',()=>{all.vision.splice(i,1);keep();render()})));
+  return [card('New goal',adder('My goal',v=>{all.goals.push({x:v,steps:[]});keep()})),...goals,card('Vision board',tiles,adder('A dream or wish',v=>{all.vision.push(v);keep()}))];
+},
+Study(){
+  all.learn=all.learn||[];
+  const clock=el('h2',{id:'clock',textContent:left()});
+  return [books(),card('Focus time',clock,el('div',{className:'row'},btn('Start 25 min',()=>{until=Date.now()+15e5;clock.textContent=left()}),btn('Stop',()=>{until=0;clock.textContent=left()}))),
+    card('What I’m learning',...all.learn.map((t,i)=>el('div',{className:'row'},el('span',{textContent:t.x+' · '+(t.min||0)+' min'}),btn('+15 min',()=>{t.min=(t.min||0)+15;keep();render()}),btn('✕',()=>{all.learn.splice(i,1);keep();render()}))),adder('Skill, course or project',v=>{all.learn.push({x:v});keep()}))];
+},
+Letters(){
+  all.letters=all.letters||[];
+  const today=iso(new Date());
+  const text=el('textarea',{rows:6,placeholder:'Dear future me…',ariaLabel:'Letter'});
+  const open=el('input',{type:'date',min:today,ariaLabel:'Open on'});
+  const seal=btn('Seal the envelope 💌',()=>{if(!text.value.trim()){text.focus();return}if(!open.value){open.focus();return}all.letters.push({t:text.value,open:open.value});keep();render()});
+  return [card('Write a letter',text,el('label',{textContent:'Can be opened on'},open),seal),
+    card('My envelopes',...all.letters.map((l,i)=>el('div',{},el('p',{textContent:l.open<=today?'📜 '+l.t:'💌 Sealed until '+l.open,style:'white-space:pre-wrap'}),btn('Delete',()=>{all.letters.splice(i,1);keep();render()}))))];
+},
+Meals(){
+  return ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map(d=>card(d,...meals.map(m=>{
+    const i=el('input',{value:(all.week[d]||{})[m]||'',oninput:()=>{(all.week[d]=all.week[d]||{})[m]=i.value;keep()}});
+    return el('label',{textContent:m},i);
+  })));
+},
+Shopping(){return [card('Grocery list',...list(all.shop,keep),adder('Item and quantity',v=>{all.shop.push({x:v});keep()}))]},
+Dates(){
+  const when=el('input',{type:'date',ariaLabel:'Due date'}),on=el('input',{type:'date',ariaLabel:'Event date'});
+  const type=el('select',{ariaLabel:'Type'},...['Birthday','Family event','Pooja or festival'].map(t=>el('option',{textContent:t})));
+  return [card('Bills and payments',...list(all.bills,keep,b=>'Due '+b.date),adder('Bill name',v=>{if(!when.value){when.focus();return false}all.bills.push({x:v,date:when.value});keep()},when)),
+    card('Birthdays, events and pooja days',...list(all.events,keep,e=>e.type+', '+e.date),adder('Name or occasion',v=>{if(!on.value){on.focus();return false}all.events.push({x:v,date:on.value,type:type.value});keep()},on,type))];
+}};
+function render(){
+  hue();
+  $('nav').replaceChildren(...Object.keys(views).map(n=>btn(n,()=>{tab=n;render();scrollTo(0,0)},n===tab)));
+  $('view').replaceChildren(...views[tab]());
+  const done=[...Object.values(day.t).flat().map(t=>t.d),...all.tabs.map(t=>day.tabs[t]),...due().map(r=>(day.rep||{})[r.x]),...all.habitList.map(h=>{const[w,k]=habitSlot(h,$('date').value);return w[k]})];
+  const pct=done.length?Math.round(done.filter(Boolean).length/done.length*100):0;
+  const hr=new Date().getHours();
+  $('hello').textContent=(hr<12?'Good morning':hr<17?'Good afternoon':'Good evening');
+  $('pct').textContent=weekday()+' · '+pct+'% done';$('bar').value=pct;
+  $('quote').textContent=quotes[at($('date').value).getDate()%quotes.length];
+}
+$('date').onchange=load;
+load();
+</script>
+</body>
+</html>
